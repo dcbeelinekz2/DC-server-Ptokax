@@ -1,6 +1,6 @@
 # Вклад в проект / Contributing
 
-Спасибо за интерес к развитию **PtokaX для Android**!
+Спасибо за интерес к развитию **PtokaX для Android** (автор: **DCBEELINEKZ**)!
 
 ## Как помочь
 1. Сделайте Fork репозитория и создайте ветку (`git checkout -b feature/my-feature`).

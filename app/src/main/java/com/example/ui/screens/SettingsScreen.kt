@@ -321,7 +321,7 @@ fun SettingsScreen(
                         }
                     }
                     Text(
-                        text = "PtokaX для Android v1.0.0 • MIT License\nПротокол NMDC • Движок Lua 5.2 (LuaJ)",
+                        text = "PtokaX для Android v1.0.1 • Автор: DCBEELINEKZ\nMIT License • Протокол NMDC • Движок Lua 5.2 (LuaJ)",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

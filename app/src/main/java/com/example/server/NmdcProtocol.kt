@@ -18,7 +18,7 @@ data class ParsedMyInfo(
 
 object NmdcProtocol {
     const val DEFAULT_LOCK = "EXTENDEDPROTOCOLABCABCABCABCABCABC"
-    const val DEFAULT_PK = "PtokaXAndroid"
+    const val DEFAULT_PK = "PtokaX_DCBEELINEKZ"
     private val INVALID_NICK_CHARS = setOf('$', '|', ' ', '<', '>', '\r', '\n', '\t')
 
     /**

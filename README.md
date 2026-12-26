@@ -1,6 +1,13 @@
 # PtokaX для Android (DC++ Hub Server + Lua)
 
-Полноценный локальный **NMDC (DC++) хаб-сервер PtokaX** для Android с поддержкой **Lua-скриптов (Lua 5.2 через LuaJ)**, управлением пользователями, профилями, банами, встроенным редактором скриптов, живой консолью и всеми ключевыми настройками сервера.
+**Автор / Author:** **DCBEELINEKZ**
+
+![Author](https://img.shields.io/badge/Author-DCBEELINEKZ-FFCC00?style=for-the-badge&logoColor=0A0A0A&labelColor=0A0A0A)
+![Platform](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
+![Lua](https://img.shields.io/badge/Lua-5.2_(LuaJ)-2C2D72?style=for-the-badge&logo=lua&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
+
+Полноценный локальный **NMDC (DC++) хаб-сервер PtokaX** для Android от **DCBEELINEKZ** с поддержкой **Lua-скриптов (Lua 5.2 через LuaJ)**, управлением пользователями, профилями, банами, встроенным редактором скриптов, живой консолью и всеми ключевыми настройками сервера.
 
 > **Language / Язык:** [Русский](#возможности) · [English Summary](#english-summary)
 

@@ -154,7 +154,7 @@ fun DashboardScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = config.hubDescription.ifBlank { "Локальный NMDC сервер • Lua 5.2" },
+                        text = "${config.hubDescription.ifBlank { "Локальный NMDC сервер • Lua 5.2" }} • by DCBEELINEKZ",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

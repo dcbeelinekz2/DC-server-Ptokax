@@ -410,7 +410,7 @@ class LuaScriptEngine(
         core.set("GetPtokaXPath", object : ZeroArgFunction() {
             override fun call(): LuaValue = LuaValue.valueOf(bridge.getScriptsPath())
         })
-        core.set("Version", LuaValue.valueOf("PtokaX Android 1.0"))
+        core.set("Version", LuaValue.valueOf("PtokaX Android 1.0.1 by DCBEELINEKZ"))
         core.set("Restart", object : ZeroArgFunction() {
             override fun call(): LuaValue {
                 bridge.restartHub()
