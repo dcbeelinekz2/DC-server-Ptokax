@@ -22,12 +22,15 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Rule
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +39,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,11 +76,10 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var draft by remember { mutableStateOf(config) }
+    var showResetConfirm by remember { mutableStateOf(false) }
 
     LaunchedEffect(config) {
-        if (draft == HubConfigEntity() || draft == config) {
-            draft = config
-        }
+        draft = config
     }
 
     val isDirty = draft != config
@@ -127,10 +130,15 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Есть несохранённые изменения",
+                            text = "Несохранённые изменения",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
                         )
+                        TextButton(onClick = { draft = config }) {
+                            Text("Отмена")
+                        }
+                        Spacer(Modifier.width(4.dp))
                         Button(
                             onClick = { onSaveConfig(draft) },
                             modifier = Modifier.testTag("save_settings_button")
@@ -320,6 +328,13 @@ fun SettingsScreen(
                             Text("Импорт JSON", maxLines = 1)
                         }
                     }
+                    TextButton(
+                        onClick = { showResetConfirm = true }
+                    ) {
+                        Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Сбросить настройки по умолчанию")
+                    }
                     Text(
                         text = "PtokaX для Android v1.0.1 • Автор: DCBEELINEKZ\nMIT License • Протокол NMDC • Движок Lua 5.2 (LuaJ)",
                         style = MaterialTheme.typography.labelSmall,
@@ -328,6 +343,28 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showResetConfirm) {
+        AlertDialog(
+            onDismissRequest = { showResetConfirm = false },
+            title = { Text("Сбросить настройки?") },
+            text = { Text("Все параметры сервера вернутся к значениям по умолчанию. Скрипты, баны и зарегистрированные пользователи останутся на месте.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showResetConfirm = false
+                        val defaults = HubConfigEntity()
+                        draft = defaults
+                        onSaveConfig(defaults)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) { Text("Сбросить") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetConfirm = false }) { Text("Отмена") }
+            }
+        )
     }
 }
 

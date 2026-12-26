@@ -516,6 +516,25 @@ class LuaScriptEngine(
                 return LuaValue.valueOf(b)
             }
         })
+        setMan.set("SetBool", object : TwoArgFunction() {
+            override fun call(id: LuaValue, value: LuaValue): LuaValue {
+                val b = value.toboolean()
+                bridge.updateConfig { c ->
+                    when (id.toint()) {
+                        0 -> c.copy(antiFloodEnabled = b)
+                        1 -> c.copy(registeredOnly = b)
+                        2 -> c.copy(redirectOnFull = b)
+                        3 -> c.copy(botEnabled = b)
+                        4 -> c.copy(opChatEnabled = b)
+                        5 -> c.copy(sendMotd = b)
+                        6 -> c.copy(allowPassiveMode = b)
+                        7 -> c.copy(allowSearch = b)
+                        else -> c
+                    }
+                }
+                return LuaValue.TRUE
+            }
+        })
         setMan.set("Save", object : ZeroArgFunction() {
             override fun call(): LuaValue = LuaValue.TRUE
         })

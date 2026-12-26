@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
@@ -214,7 +215,7 @@ fun ScriptsScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = if (luaEnabledGlobal) "Lua 5.2 (LuaJ) • API: Core, SetMan, RegMan, BanMan, TmrMan"
+                                text = if (luaEnabledGlobal) "Lua 5.2 (LuaJ) • Активно: ${scripts.count { it.enabled }} из ${scripts.size}"
                                 else "Скриптинг отключён в настройках",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (luaEnabledGlobal) MaterialTheme.colorScheme.onSurfaceVariant else CrimsonAlert
@@ -252,6 +253,13 @@ fun ScriptsScreen(
                         onValueChange = { searchQuery = it },
                         placeholder = { Text("Поиск среди ${scripts.size} скриптов…") },
                         singleLine = true,
+                        trailingIcon = if (searchQuery.isNotEmpty()) {
+                            {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(Icons.Rounded.Close, contentDescription = "Очистить поиск", modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        } else null,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -378,14 +386,46 @@ private fun ScriptCard(
             }
 
             if (script.description.isNotBlank()) {
+                val catMatch = remember(script.description) {
+                    Regex("^\\[([^\\]]+)]\\s*(.*)$").find(script.description)
+                }
+                val category = catMatch?.groupValues?.get(1)
+                val cleanDesc = catMatch?.groupValues?.get(2)?.ifBlank { script.description } ?: script.description
                 Spacer(Modifier.height(6.dp))
-                Text(
-                    text = script.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (!category.isNullOrBlank()) {
+                        val badgeColor = when (category.lowercase()) {
+                            "модерация" -> com.example.ui.theme.AmberGold
+                            "админ" -> CrimsonAlert
+                            "игры" -> TerminalEmerald
+                            else -> VioletLua
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(badgeColor.copy(alpha = 0.14f))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = category,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = badgeColor,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                    Text(
+                        text = cleanDesc,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             if (!script.lastError.isNullOrBlank()) {

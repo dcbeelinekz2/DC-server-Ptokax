@@ -290,6 +290,10 @@ class HubRepository(
             put("blockDuplicateMessages", cfg.blockDuplicateMessages)
             put("maxConnsPerIp", cfg.maxConnsPerIp)
             put("defaultTempBanMinutes", cfg.defaultTempBanMinutes)
+            put("banRedirectMessage", cfg.banRedirectMessage)
+            put("showBansReasonToUser", cfg.showBansReasonToUser)
+            put("disableMainChatForUnreg", cfg.disableMainChatForUnreg)
+            put("disablePrivateMessagesForUnreg", cfg.disablePrivateMessagesForUnreg)
             put("botEnabled", cfg.botEnabled)
             put("botNick", cfg.botNick)
             put("botDescription", cfg.botDescription)
@@ -300,6 +304,10 @@ class HubRepository(
             put("sendMotd", cfg.sendMotd)
             put("motdText", cfg.motdText)
             put("rulesText", cfg.rulesText)
+            put("fullHubMessage", cfg.fullHubMessage)
+            put("wrongPassMessage", cfg.wrongPassMessage)
+            put("nickTakenMessage", cfg.nickTakenMessage)
+            put("regOnlyMessage", cfg.regOnlyMessage)
             put("luaScriptingEnabled", cfg.luaScriptingEnabled)
             put("commandPrefixes", cfg.commandPrefixes)
         })
@@ -366,6 +374,10 @@ class HubRepository(
                 blockDuplicateMessages = c.optBoolean("blockDuplicateMessages", current.blockDuplicateMessages),
                 maxConnsPerIp = c.optInt("maxConnsPerIp", current.maxConnsPerIp).coerceIn(1, 50),
                 defaultTempBanMinutes = c.optInt("defaultTempBanMinutes", current.defaultTempBanMinutes).coerceIn(1, 43200),
+                banRedirectMessage = c.optString("banRedirectMessage", current.banRedirectMessage),
+                showBansReasonToUser = c.optBoolean("showBansReasonToUser", current.showBansReasonToUser),
+                disableMainChatForUnreg = c.optBoolean("disableMainChatForUnreg", current.disableMainChatForUnreg),
+                disablePrivateMessagesForUnreg = c.optBoolean("disablePrivateMessagesForUnreg", current.disablePrivateMessagesForUnreg),
                 botEnabled = c.optBoolean("botEnabled", current.botEnabled),
                 botNick = c.optString("botNick", current.botNick),
                 botDescription = c.optString("botDescription", current.botDescription),
@@ -376,6 +388,10 @@ class HubRepository(
                 sendMotd = c.optBoolean("sendMotd", current.sendMotd),
                 motdText = c.optString("motdText", current.motdText),
                 rulesText = c.optString("rulesText", current.rulesText),
+                fullHubMessage = c.optString("fullHubMessage", current.fullHubMessage),
+                wrongPassMessage = c.optString("wrongPassMessage", current.wrongPassMessage),
+                nickTakenMessage = c.optString("nickTakenMessage", current.nickTakenMessage),
+                regOnlyMessage = c.optString("regOnlyMessage", current.regOnlyMessage),
                 luaScriptingEnabled = c.optBoolean("luaScriptingEnabled", current.luaScriptingEnabled),
                 commandPrefixes = c.optString("commandPrefixes", current.commandPrefixes)
             )
