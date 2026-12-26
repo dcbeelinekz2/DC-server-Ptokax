@@ -1,0 +1,51 @@
+<resources>
+    <string name="app_name">PtokaX</string>
+    <string name="hub_notification_channel_name">Сервер DC++ хаба</string>
+    <string name="hub_notification_channel_desc">Постоянное уведомление о работе локального хаба PtokaX</string>
+    <string name="hub_notification_title">PtokaX работает</string>
+    <string name="hub_notification_stop">Остановить</string>
+    <string name="hub_notification_restart">Перезапуск</string>
+
+    <string name="nav_hub">Хаб</string>
+    <string name="nav_users">Юзеры</string>
+    <string name="nav_scripts">Lua</string>
+    <string name="nav_console">Консоль</string>
+    <string name="nav_settings">Настройки</string>
+
+    <string name="status_online">В СЕТИ</string>
+    <string name="status_offline">ОСТАНОВЛЕН</string>
+    <string name="status_starting">ЗАПУСК…</string>
+    <string name="status_stopping">ОСТАНОВКА…</string>
+    <string name="action_start_hub">Запустить хаб</string>
+    <string name="action_stop_hub">Остановить хаб</string>
+    <string name="action_restart_hub">Перезапустить</string>
+    <string name="action_copy_address">Скопировать адрес</string>
+    <string name="msg_address_copied">Адрес хаба скопирован</string>
+
+    <string name="tab_online">Онлайн</string>
+    <string name="tab_registered">Рег.</string>
+    <string name="tab_bans">Баны</string>
+    <string name="tab_profiles">Профили</string>
+
+    <string name="lua_import">Импорт .lua</string>
+    <string name="lua_new">Создать скрипт</string>
+    <string name="lua_reload_all">Перезагрузить все</string>
+    <string name="lua_save">Сохранить</string>
+    <string name="lua_check_syntax">Проверить синтаксис</string>
+    <string name="lua_export">Экспорт</string>
+
+    <string name="console_input_hint">Сообщение в чат или !команда…</string>
+    <string name="console_send">Отправить</string>
+    <string name="console_clear">Очистить</string>
+    <string name="console_export">Экспорт лога</string>
+
+    <string name="cd_toggle_server">Переключить состояние сервера хаба</string>
+    <string name="cd_copy_hub_url">Скопировать dchub адрес</string>
+    <string name="cd_add_user">Добавить зарегистрированного пользователя</string>
+    <string name="cd_add_ban">Добавить бан</string>
+    <string name="cd_add_script">Создать новый Lua-скрипт</string>
+    <string name="cd_import_script">Импортировать файл Lua</string>
+    <string name="cd_reload_scripts">Перезагрузить все скрипты</string>
+    <string name="cd_back">Назад</string>
+    <string name="cd_send_message">Отправить сообщение</string>
+</resources>

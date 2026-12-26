@@ -1,0 +1,6 @@
+{
+  "name": "PtokaX",
+  "description": "Сервер DC++ хаба PtokaX для Android с поддержкой Lua-скриптов, управлением пользователями, банами, профилями и полной настройкой протокола NMDC.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

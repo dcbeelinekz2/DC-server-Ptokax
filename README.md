@@ -1,11 +1,137 @@
-<div align="center">
+# PtokaX для Android (DC++ Hub Server + Lua)
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Полноценный локальный **NMDC (DC++) хаб-сервер PtokaX** для Android с поддержкой **Lua-скриптов (Lua 5.2 через LuaJ)**, управлением пользователями, профилями, банами, встроенным редактором скриптов, живой консолью и всеми ключевыми настройками сервера.
 
-  <h1>Built with AI Studio</h2>
+> **Language / Язык:** [Русский](#возможности) · [English Summary](#english-summary)
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+---
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Возможности
 
-</div>
+- **Реальный TCP-сервер NMDC (DC++)**
+  - Работает прямо на устройстве в фоне через Android Foreground Service (`dataSync`).
+  - Поддержка нескольких портов (по умолчанию `4111`, т.к. на не-root Android порты `< 1024` заблокированы системой).
+  - Автоопределение локального IPv4 адреса (Wi-Fi / LAN / Hotspot) и копирование ссылки `dchub://IP:PORT` в одно касание.
+  - Полное рукопожатие NMDC: `$Lock`, `$Supports`, `$Key`, `$ValidateNick`, `$GetPass`/`$MyPass`, `$Version`, `$GetNickList`, `$MyINFO`, `$HubName`, `$HubTopic`, `$OpList`, `$UserIP`, `$Search`/`$SR`, `$ConnectToMe`/`$RevConnectToMe`, `$To:`, `$Kick`, `$OpForceMove`, `$Quit`.
+  - Встроенный бот хаба (настраиваемый ник, описание, e-mail) и OpChat для операторов.
+- **Поддержка Lua-скриптов (совместимый PtokaX Lua API)**
+  - Добавление скриптов через **Импорт `.lua`** (Storage Access Framework — без лишних разрешений на память).
+  - Создание скриптов из встроенного шаблона PtokaX и редактирование во встроенном редакторе с моноширинным шрифтом `JetBrains Mono`, нумерацией строк, панелью сниппетов API и проверкой синтаксиса.
+  - Включение/отключение каждого скрипта на лету, изменение порядка запуска, перезагрузка всех скриптов, просмотр ошибок выполнения в реальном времени и экспорт `.lua`.
+  - Поддержка хуков: `OnStartup`, `OnExit`, `UserConnected`, `RegConnected`, `OpConnected`, `UserDisconnected`, `ChatArrival`, `ToArrival`, `SearchArrival`, `ConnectToMeArrival`, `OnTimer`.
+  - Библиотеки API: `Core`, `SetMan`, `RegMan`, `BanMan`, `ProfMan`, `TmrMan`, `ScriptMan`.
+  - Безопасная песочница (отключены `os.execute`, `io.popen`, `os.exit` и рефлексия Java).
+  - В комплекте **4 готовых скрипта**:
+    1. `welcome_bot.lua` — приветствие и правила новым пользователям.
+    2. `chat_commands.lua` — команды `!time`, `!dice`, `!coin`, `!hubinfo`, `!topshare`.
+    3. `antispam.lua` — защита от капса, повторов и флуда.
+    4. `auto_announcer.lua` — авто-объявления по таймеру `TmrMan`.
+- **Пользователи, профили и баны**
+  - Просмотр онлайн-пользователей (ник, IP, клиент, шара, слоты, профиль) с быстрыми действиями: ЛС, кик, бан, временный бан, редирект.
+  - Регистрация пользователей с безопасным хешированием паролей (salted SHA-256).
+  - Постоянные и временные баны по IP и/или нику с причиной и сроком действия.
+  - Настраиваемые профили прав (`Master`, `Operator`, `VIP`, `Reg`) как в классическом PtokaX.
+- **Живая консоль и чат**
+  - Поток событий в реальном времени с фильтрацией (`Все`, `Чат`, `Lua`, `Сеть`, `Ошибки`), поиском, очисткой и экспортом лога.
+  - Отправка сообщений в общий чат от лица сервера и выполнение встроенных админ-команд (`!help`, `!stats`, `!users`, `!uptime`, `!kick`, `!ban`, `!tempban`, `!unban`, `!reguser`, `!delreg`, `!topic`, `!reload`).
+- **Полный набор настроек PtokaX**
+  - Основное (имя, описание, топик, адрес, автозапуск, только для зарегистрированных).
+  - Сеть и порты (TCP-порт, дополнительные порты, макс. пользователей, таймаут, валидация `$Key`).
+  - Правила и лимиты (мин./макс. длина ника, мин. шара в МБ, макс. слотов, фильтр пассивного режима, редирект при заполнении).
+  - Защита и антифлуд (лимит сообщений, длина строки, авто-бан при флуде, блокировка дубликатов).
+  - Бот и OpChat (ники, описания, режим работы).
+  - Приветствие, правила и MOTD.
+  - Резервное копирование (экспорт/импорт конфигурации JSON) и переключатель темы (Тёмная / Светлая / Системная).
+
+---
+
+## Стек технологий
+
+- **Kotlin** + **Jetpack Compose** + **Material Design 3**
+- **Room Database** (KSP) — локальное хранение настроек, пользователей, банов, профилей, метаданных скриптов и логов
+- **Kotlin Coroutines & Flow** — неблокирующий TCP-сервер и реактивный UI
+- **LuaJ 3.0.1 (`org.luaj:luaj-jse`)** — чистая Java-реализация Lua 5.2 без нативных `.so` библиотек (работает на ARM64, ARMv7, x86_64)
+- **Android Foreground Service** — стабильная работа сервера в фоне
+- **Адаптивный UI** — `NavigationBar` на смартфонах и `NavigationRail` на планшетах/складных устройствах
+
+---
+
+## Подключение с DC++ клиента
+
+1. Подключите телефон и ПК/другие устройства к одной Wi-Fi сети (или включите точку доступа на телефоне).
+2. Запустите хаб в приложении **PtokaX**.
+3. Скопируйте адрес вида `dchub://192.168.1.42:4111`.
+4. Откройте любой NMDC-клиент (**ApexDC++**, **FlylinkDC++**, **StrongDC++**, **AirDC++**, **EiskaltDC++**, **GreylinkDC++**) и добавьте адрес в Избранные хабы.
+
+> **Важно:** На устройствах без root ОС Android запрещает прослушивание портов ниже `1024`, поэтому по умолчанию используется порт `4111`.
+
+---
+
+## Сборка APK без ошибок
+
+### Требования
+- JDK 17+
+- Android SDK (compileSdk 37, minSdk 24)
+- Gradle 8.x / 9.x (или встроенный `./gradlew`)
+
+### Локальная сборка
+
+```bash
+git clone https://github.com/USERNAME/ptokax-android.git
+cd ptokax-android
+
+# Запуск модульных тестов (NMDC протокол + Lua движок)
+./gradlew :app:testDebugUnitTest
+
+# Сборка Debug APK
+./gradlew :app:assembleDebug
+```
+
+Готовый файл появится в:
+`app/build/outputs/apk/debug/app-debug.apk`
+
+### Сборка через GitHub Actions
+В репозитории уже настроен workflow `.github/workflows/android-build.yml`:
+1. Запушьте код в ветку `main` (или `master`).
+2. Перейдите во вкладку **Actions** в GitHub.
+3. Дождитесь выполнения **Android Build & Test**.
+4. Скачайте готовый APK из раздела **Artifacts → PtokaX-debug-apk**.
+
+---
+
+## Пример совместимого Lua-скрипта
+
+```lua
+-- Пример скрипта для PtokaX Android
+local sBot = SetMan.GetString(21) or "PtokaX-Bot"
+
+function OnStartup()
+    Core.SendToOps("<" .. sBot .. "> Скрипт успешно запущен!")
+end
+
+function UserConnected(tUser)
+    Core.SendToUser(tUser, "<" .. sBot .. "> Добро пожаловать, " .. tUser.sNick .. "!")
+end
+
+function ChatArrival(tUser, sData)
+    local msg = sData:match("^%b<>%s+(.-)|?$")
+    if msg == "!hello" then
+        Core.SendToAll("<" .. sBot .. "> Привет, " .. tUser.sNick .. "!")
+        return true -- подавить исходное сообщение
+    end
+end
+```
+
+---
+
+## English Summary
+
+**PtokaX for Android** is a self-hosted NMDC (DC++) hub server built with Kotlin, Jetpack Compose, Material 3, Room, and LuaJ. It runs directly on your Android device via a Foreground Service and supports:
+- Multi-client NMDC TCP server with full handshake, chat, PMs, active/passive search, and transfer negotiation.
+- Real **Lua 5.2 scripting** compatible with classic PtokaX APIs (`Core`, `SetMan`, `RegMan`, `BanMan`, `ProfMan`, `TmrMan`, `ScriptMan`), complete with SAF `.lua` import/export and an in-app code editor.
+- User/Operator registration (salted SHA-256), permanent & temporary bans, customizable permission profiles, live console & admin commands, and full server settings.
+- Out-of-the-box GitHub Actions workflow (`.github/workflows/android-build.yml`) to test and build the APK cleanly.
+
+## Лицензия
+
+Проект распространяется под лицензией [MIT](LICENSE).
