@@ -45,6 +45,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -158,6 +159,26 @@ fun ScriptsScreen(
         return
     }
 
+    var selectedCategory by remember { mutableStateOf("Все") }
+    var searchQuery by remember { mutableStateOf("") }
+    val categories = listOf("Все", "Вкл", "Выкл", "Инфо", "Модерация", "Админ", "Игры")
+
+    val filteredScripts = remember(scripts, selectedCategory, searchQuery) {
+        scripts.filter { script ->
+            val matchCat = when (selectedCategory) {
+                "Все" -> true
+                "Вкл" -> script.enabled
+                "Выкл" -> !script.enabled
+                else -> script.description.contains("[$selectedCategory]", ignoreCase = true)
+            }
+            val matchQuery = searchQuery.isBlank() ||
+                script.displayName.contains(searchQuery, ignoreCase = true) ||
+                script.fileName.contains(searchQuery, ignoreCase = true) ||
+                script.description.contains(searchQuery, ignoreCase = true)
+            matchCat && matchQuery
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -226,24 +247,44 @@ fun ScriptsScreen(
                             Text("Перезапуск", maxLines = 1)
                         }
                     }
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = { Text("Поиск среди ${scripts.size} скриптов…") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(categories) { cat ->
+                            FilterChip(
+                                selected = selectedCategory == cat,
+                                onClick = { selectedCategory = cat },
+                                label = { Text(cat, style = MaterialTheme.typography.labelSmall) }
+                            )
+                        }
+                    }
                 }
             }
 
-            if (scripts.isEmpty()) {
+            if (filteredScripts.isEmpty()) {
                 item {
                     EmptyStatePanel(
                         icon = Icons.Rounded.Code,
-                        title = "Скриптов пока нет",
-                        subtitle = "Импортируйте готовый файл .lua или создайте новый скрипт из шаблона PtokaX.",
+                        title = if (scripts.isEmpty()) "Скриптов пока нет" else "Ничего не найдено",
+                        subtitle = if (scripts.isEmpty()) "Импортируйте готовый файл .lua или создайте новый скрипт из шаблона PtokaX."
+                        else "Попробуйте выбрать другую категорию или очистить поиск.",
                         action = {
-                            Button(onClick = { showCreateDialog = true }) {
-                                Text(stringResource(R.string.lua_new))
+                            if (scripts.isEmpty()) {
+                                Button(onClick = { showCreateDialog = true }) {
+                                    Text(stringResource(R.string.lua_new))
+                                }
                             }
                         }
                     )
                 }
             } else {
-                items(scripts, key = { it.fileName }) { script ->
+                items(filteredScripts, key = { it.fileName }) { script ->
                     ScriptCard(
                         script = script,
                         onToggle = { onToggleScript(script, it) },

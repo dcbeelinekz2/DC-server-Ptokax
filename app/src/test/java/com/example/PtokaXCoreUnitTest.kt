@@ -9,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class PtokaXCoreUnitTest {
 
@@ -58,12 +59,36 @@ class PtokaXCoreUnitTest {
     }
 
     @Test
-    fun starterLuaScripts_allPassSyntaxCheck() {
-        assertTrue(StarterScripts.bundled.isNotEmpty())
+    fun all24BundledLuaScripts_existAndPassSyntaxCheck() {
+        val assetsDir = listOf(
+            File("src/main/assets/scripts"),
+            File("app/src/main/assets/scripts")
+        ).firstOrNull { it.isDirectory }
+        assertNotNull("assets/scripts directory must exist", assetsDir)
+
+        val githubDir = listOf(
+            File("../scripts"),
+            File("scripts")
+        ).firstOrNull { it.isDirectory }
+        assertNotNull("GitHub scripts/ directory must exist", githubDir)
+
+        assertEquals(24, StarterScripts.bundled.size)
+        val enabledCount = StarterScripts.bundled.count { it.enabledByDefault }
+        assertEquals("Only base scripts should be enabled by default", 2, enabledCount)
+
         for (spec in StarterScripts.bundled) {
-            val res = LuaScriptEngine.validateSyntax(spec.code, spec.fileName)
+            val assetFile = File(assetsDir, spec.fileName)
+            assertTrue("Missing asset script: ${spec.fileName}", assetFile.exists())
+            val githubFile = File(githubDir, spec.fileName)
+            assertTrue("Missing GitHub script: ${spec.fileName}", githubFile.exists())
+
+            val code = assetFile.readText(Charsets.UTF_8)
+            assertEquals("GitHub and asset script must match: ${spec.fileName}", code, githubFile.readText(Charsets.UTF_8))
+
+            val res = LuaScriptEngine.validateSyntax(code, spec.fileName)
             assertTrue("Syntax error in ${spec.fileName}: ${res.exceptionOrNull()?.message}", res.isSuccess)
         }
+
         val templateRes = LuaScriptEngine.validateSyntax(StarterScripts.newScriptTemplate, "template.lua")
         assertTrue(templateRes.isSuccess)
     }

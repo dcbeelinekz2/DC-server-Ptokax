@@ -46,20 +46,26 @@ class HubRepository(
         if (db.profileDao().getAll().isEmpty()) {
             defaultProfiles().forEach { db.profileDao().upsert(it) }
         }
-        val existingScripts = db.luaScriptDao().getAll()
-        if (existingScripts.isEmpty()) {
-            StarterScripts.bundled.forEachIndexed { index, spec ->
-                val file = File(scriptsDir, spec.fileName)
-                if (!file.exists()) {
-                    file.writeText(spec.code, Charsets.UTF_8)
+        val existingByName = db.luaScriptDao().getAll().associateBy { it.fileName }
+        var nextOrder = (existingByName.values.maxOfOrNull { it.orderIndex } ?: -1) + 1
+        StarterScripts.bundled.forEach { spec ->
+            val file = File(scriptsDir, spec.fileName)
+            if (!file.exists()) {
+                val assetCode = runCatching {
+                    context.assets.open("scripts/${spec.fileName}").bufferedReader(Charsets.UTF_8).use { it.readText() }
+                }.getOrDefault("")
+                if (assetCode.isNotBlank()) {
+                    file.writeText(assetCode, Charsets.UTF_8)
                 }
+            }
+            if (!existingByName.containsKey(spec.fileName) && file.exists()) {
                 db.luaScriptDao().upsert(
                     LuaScriptEntity(
                         fileName = spec.fileName,
                         displayName = spec.displayName,
                         description = spec.description,
                         enabled = spec.enabledByDefault,
-                        orderIndex = index
+                        orderIndex = nextOrder++
                     )
                 )
             }

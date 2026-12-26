@@ -28,11 +28,7 @@
   - Поддержка хуков: `OnStartup`, `OnExit`, `UserConnected`, `RegConnected`, `OpConnected`, `UserDisconnected`, `ChatArrival`, `ToArrival`, `SearchArrival`, `ConnectToMeArrival`, `OnTimer`.
   - Библиотеки API: `Core`, `SetMan`, `RegMan`, `BanMan`, `ProfMan`, `TmrMan`, `ScriptMan`.
   - Безопасная песочница (отключены `os.execute`, `io.popen`, `os.exit` и рефлексия Java).
-  - В комплекте **4 готовых скрипта**:
-    1. `welcome_bot.lua` — приветствие и правила новым пользователям.
-    2. `chat_commands.lua` — команды `!time`, `!dice`, `!coin`, `!hubinfo`, `!topshare`.
-    3. `antispam.lua` — защита от капса, повторов и флуда.
-    4. `auto_announcer.lua` — авто-объявления по таймеру `TmrMan`.
+  - В комплекте **24 готовых Lua-скрипта** на все случаи жизни (подробный каталог в [`scripts/README.md`](scripts/README.md)): по умолчанию включены `welcome_bot.lua` и `chat_commands.lua`, остальные 22 добавлены **выключенными** (антиреклама, фильтр слов, антифлуд, NickGuard, система варнов, «Тихий час», инструменты операторов, викторина, русская рулетка, 8-Ball, «Угадай число», голосования, карма, `!seen`, `!afk`, рекорды, офлайн-почта, калькулятор, планировщик MOTD и др.).
 - **Пользователи, профили и баны**
   - Просмотр онлайн-пользователей (ник, IP, клиент, шара, слоты, профиль) с быстрыми действиями: ЛС, кик, бан, временный бан, редирект.
   - Регистрация пользователей с безопасным хешированием паролей (salted SHA-256).

@@ -4,8 +4,7 @@ data class StarterScriptSpec(
     val fileName: String,
     val displayName: String,
     val description: String,
-    val enabledByDefault: Boolean,
-    val code: String
+    val enabledByDefault: Boolean = false
 )
 
 data class LuaSnippet(
@@ -14,205 +13,45 @@ data class LuaSnippet(
 )
 
 object StarterScripts {
+    /**
+     * All 24 bundled scripts mirrored from GitHub `/scripts/` into `assets/scripts/`.
+     * Only `welcome_bot.lua` and `chat_commands.lua` are enabled by default;
+     * every other script is installed disabled so the hub owner chooses what to activate.
+     */
     val bundled: List<StarterScriptSpec> = listOf(
-        StarterScriptSpec(
-            fileName = "welcome_bot.lua",
-            displayName = "Welcome Bot",
-            description = "Приветствует новых пользователей, выводит онлайн и правила хаба",
-            enabledByDefault = true,
-            code = """
--- Welcome Bot для PtokaX Android
--- Автоматически приветствует подключившихся пользователей
+        // Инфо и автоматизация
+        StarterScriptSpec("welcome_bot.lua", "Welcome Bot", "[Инфо] Приветствует новых пользователей, показывает онлайн и приветствие операторам", true),
+        StarterScriptSpec("chat_commands.lua", "Chat Commands", "[Инфо] Команды чата: !time, !dice, !coin, !hubinfo, !topshare", true),
+        StarterScriptSpec("auto_announcer.lua", "Auto Announcer", "[Инфо] Периодические объявления в общий чат по таймеру TmrMan"),
+        StarterScriptSpec("motd_scheduler.lua", "MOTD Scheduler", "[Инфо] Автоматическая смена топика хаба по времени суток (утро/день/вечер/ночь)"),
+        StarterScriptSpec("seen_tracker.lua", "Seen Tracker", "[Инфо] История последнего визита и длительность сессии (!seen <ник>)"),
+        StarterScriptSpec("afk_away.lua", "AFK / Away Status", "[Инфо] Статус «Отошёл» и автоответ при упоминании в чате (!afk, !back)"),
+        StarterScriptSpec("stats_records.lua", "Hub Records", "[Инфо] Рекорды онлайна, максимальной шары и счётчики (!records)"),
+        StarterScriptSpec("hub_rules_menu.lua", "FAQ & Commands Menu", "[Инфо] Справка и меню: !faq, !contacts, !links, !cmdlist"),
+        StarterScriptSpec("offline_messages.lua", "Offline Mail", "[Инфо] Офлайн-почта (!tell <ник> <сообщение>) — доставка при входе"),
 
-local sBot = SetMan.GetString(21) or "PtokaX-Bot"
+        // Модерация и администрирование
+        StarterScriptSpec("antispam.lua", "AntiSpam & Caps Guard", "[Модерация] Блокирует капс и повторяющиеся сообщения в чате"),
+        StarterScriptSpec("anti_advertise.lua", "Anti-Advertise", "[Модерация] Антиреклама чужих хабов (dchub://, adc://, magnet:, t.me/) с авто-баном"),
+        StarterScriptSpec("bad_words_filter.lua", "Bad Words Filter", "[Модерация] Фильтр запрещённых слов (3 предупреждения → TempBan 15 мин.)"),
+        StarterScriptSpec("flood_shield.lua", "Flood Shield", "[Модерация] Расширенный антифлуд для чата и поисковых запросов \$Search"),
+        StarterScriptSpec("nick_guard.lua", "Nick Guard", "[Модерация] Блокирует фейковые служебные ники (admin, root, только цифры)"),
+        StarterScriptSpec("warn_system.lua", "Warn System", "[Модерация] Система предупреждений (!warn, !warns, !clearwarns) с авто-баном"),
+        StarterScriptSpec("chat_lock.lua", "Chat Lock (Тихий час)", "[Админ] Блокировка общего чата (!chatlock on/off) — пишут только операторы"),
+        StarterScriptSpec("op_tools.lua", "Operator Tools", "[Админ] Команды операторов: !ops, !whois, !say, !announce, !masspm"),
 
-function OnStartup()
-    sBot = SetMan.GetString(21) or "PtokaX-Bot"
-    Core.SendToOps("<" .. sBot .. "> [Welcome Bot] Скрипт активирован.")
-end
-
-function UserConnected(tUser)
-    local count = Core.GetUsersCount()
-    local hubName = SetMan.GetString(0) or "PtokaX Hub"
-    local msg = string.format(
-        "Добро пожаловать на %s, %s! Сейчас онлайн: %d. Список команд: !help",
-        hubName, tUser.sNick, count
-    )
-    Core.SendToUser(tUser, "<" .. sBot .. "> " .. msg .. "|")
-end
-
-function RegConnected(tUser)
-    UserConnected(tUser)
-end
-
-function OpConnected(tUser)
-    local count = Core.GetUsersCount()
-    Core.SendToUser(tUser, "<" .. sBot .. "> Оператор " .. tUser.sNick .. ", добро пожаловать! Онлайн: " .. count .. "|")
-end
-
-function UserDisconnected(tUser)
-    print("Пользователь отключился: " .. tUser.sNick .. " (" .. tUser.sIP .. ")")
-end
-""".trimIndent()
-        ),
-        StarterScriptSpec(
-            fileName = "chat_commands.lua",
-            displayName = "Chat Commands",
-            description = "Добавляет команды чата: !time, !dice, !coin, !hubinfo, !topshare",
-            enabledByDefault = true,
-            code = """
--- Набор полезных команд чата для PtokaX Android
--- Доступны: !time, !dice, !coin, !hubinfo, !topshare
-
-local sBot = SetMan.GetString(21) or "PtokaX-Bot"
-
-function OnStartup()
-    sBot = SetMan.GetString(21) or "PtokaX-Bot"
-    math.randomseed(os.time())
-end
-
-local function formatBytes(bytes)
-    if bytes < 1024 then return bytes .. " Б" end
-    if bytes < 1024 * 1024 then return string.format("%.1f КБ", bytes / 1024) end
-    if bytes < 1024 * 1024 * 1024 then return string.format("%.1f МБ", bytes / (1024 * 1024)) end
-    if bytes < 1024 * 1024 * 1024 * 1024 then return string.format("%.2f ГБ", bytes / (1024 * 1024 * 1024)) end
-    return string.format("%.2f ТБ", bytes / (1024 * 1024 * 1024 * 1024))
-end
-
-function ChatArrival(tUser, sData)
-    local msg = sData:match("^%b<>%s+(.-)|?$")
-    if not msg then return false end
-    local cmd = msg:match("^(%S+)")
-    if not cmd then return false end
-    cmd = cmd:lower()
-
-    if cmd == "!time" then
-        Core.SendToAll("<" .. sBot .. "> Время на сервере: " .. os.date("%d.%m.%Y %H:%M:%S") .. "|")
-        return true
-    elseif cmd == "!dice" then
-        local roll = math.random(1, 6)
-        Core.SendToAll("<" .. sBot .. "> " .. tUser.sNick .. " бросил(а) кубик: выпало " .. roll .. "!|")
-        return true
-    elseif cmd == "!coin" then
-        local side = (math.random(1, 2) == 1) and "Орёл" or "Решка"
-        Core.SendToAll("<" .. sBot .. "> " .. tUser.sNick .. " подбросил(а) монетку: " .. side .. "!|")
-        return true
-    elseif cmd == "!hubinfo" then
-        local name = SetMan.GetString(0) or "PtokaX Hub"
-        local count = Core.GetUsersCount()
-        local uptime = Core.GetUpTime()
-        local share = Core.GetCurrentSharedSize()
-        local info = string.format(
-            "Хаб: %s | Онлайн: %d | Шара: %s | Аптайм: %d сек",
-            name, count, formatBytes(share), uptime
-        )
-        Core.SendToUser(tUser, "<" .. sBot .. "> " .. info .. "|")
-        return true
-    elseif cmd == "!topshare" then
-        local users = Core.GetOnlineUsers()
-        table.sort(users, function(a, b) return (a.iShareSize or 0) > (b.iShareSize or 0) end)
-        local lines = { "Топ по шаре:" }
-        for i = 1, math.min(5, #users) do
-            local u = users[i]
-            table.insert(lines, i .. ". " .. u.sNick .. " — " .. formatBytes(u.iShareSize or 0))
-        end
-        Core.SendToUser(tUser, "<" .. sBot .. "> " .. table.concat(lines, "\n") .. "|")
-        return true
-    end
-
-    return false
-end
-""".trimIndent()
-        ),
-        StarterScriptSpec(
-            fileName = "antispam.lua",
-            displayName = "AntiSpam & Caps Guard",
-            description = "Ограничивает капс и блокирует повторяющиеся сообщения в чате",
-            enabledByDefault = false,
-            code = """
--- Простая защита от спама и капса
-local sBot = SetMan.GetString(21) or "PtokaX-Bot"
-local tLastMsg = {}
-
-function OnStartup()
-    sBot = SetMan.GetString(21) or "PtokaX-Bot"
-end
-
-function ChatArrival(tUser, sData)
-    -- Операторы не проверяются
-    if tUser.iProfile == 0 or tUser.iProfile == 1 then
-        return false
-    end
-
-    local msg = sData:match("^%b<>%s+(.-)|?$")
-    if not msg or msg:sub(1, 1) == "!" then return false end
-
-    -- Проверка повтора
-    local key = tUser.sNick:lower()
-    if tLastMsg[key] == msg and #msg > 3 then
-        Core.SendToUser(tUser, "<" .. sBot .. "> Пожалуйста, не повторяйте одно и то же сообщение.|")
-        return true
-    end
-    tLastMsg[key] = msg
-
-    -- Проверка капса (только для длинных сообщений)
-    if #msg >= 12 then
-        local upper = 0
-        local letters = 0
-        for ch in msg:gmatch("[A-Za-z]") do
-            letters = letters + 1
-            if ch:match("[A-Z]") then upper = upper + 1 end
-        end
-        if letters >= 10 and (upper / letters) > 0.75 then
-            Core.SendToUser(tUser, "<" .. sBot .. "> Пожалуйста, отключите Caps Lock.|")
-            return true
-        end
-    end
-
-    return false
-end
-""".trimIndent()
-        ),
-        StarterScriptSpec(
-            fileName = "auto_announcer.lua",
-            displayName = "Auto Announcer",
-            description = "Рассылает объявления в общий чат по таймеру TmrMan",
-            enabledByDefault = false,
-            code = """
--- Периодические объявления по таймеру (каждые 5 минут)
-local sBot = SetMan.GetString(21) or "PtokaX-Bot"
-local nTimerId = nil
-local iIndex = 1
-
-local tMessages = {
-    "Напоминание: используйте !help для просмотра доступных команд.",
-    "Проверяйте актуальные правила хаба командой !rules.",
-    "Этот хаб работает на PtokaX для Android с поддержкой Lua 5.2!"
-}
-
-function OnStartup()
-    sBot = SetMan.GetString(21) or "PtokaX-Bot"
-    nTimerId = TmrMan.AddTimer(300000, "AnnounceTick")
-end
-
-function AnnounceTick()
-    if Core.GetUsersCount() > 0 then
-        Core.SendToAll("<" .. sBot .. "> " .. tMessages[iIndex] .. "|")
-        iIndex = (iIndex % #tMessages) + 1
-    end
-end
-
-function OnExit()
-    if nTimerId then
-        TmrMan.RemoveTimer(nTimerId)
-    end
-end
-""".trimIndent()
-        )
+        // Игры, фан и утилиты
+        StarterScriptSpec("trivia_quiz.lua", "Trivia Quiz", "[Игры] Викторина в чате с подсказками и таблицей лидеров (!quiz, !hint, !skip, !topquiz)"),
+        StarterScriptSpec("russian_roulette.lua", "Russian Roulette", "[Игры] Русская рулетка с киком на 1 минуту (!roulette, !rstats)"),
+        StarterScriptSpec("magic_8ball.lua", "Magic 8-Ball & Jokes", "[Игры] Магический шар предсказаний, шутки и цитаты (!8ball, !joke, !quote)"),
+        StarterScriptSpec("guess_number.lua", "Guess the Number", "[Игры] Игра «Угадай число» от 1 до 100 (!guess, !g <число>)"),
+        StarterScriptSpec("poll_voting.lua", "Chat Polls & Voting", "[Игры] Опросы и голосования в чате (!poll create, !vote, !poll end)"),
+        StarterScriptSpec("karma_rep.lua", "Karma / Reputation", "[Игры] Система репутации (ник++ / ник--, !karma, !topkarma)"),
+        StarterScriptSpec("calculator.lua", "Safe Calculator", "[Инфо] Безопасный калькулятор и конвертер размеров (!calc, !bytes)")
     )
 
     val newScriptTemplate: String = """
--- Новый скрипт для PtokaX Android
+-- Новый скрипт для PtokaX Android (DCBEELINEKZ)
 local sBot = SetMan.GetString(21) or "PtokaX-Bot"
 
 function OnStartup()
