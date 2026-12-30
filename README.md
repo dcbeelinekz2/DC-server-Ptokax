@@ -20,6 +20,7 @@
   - Поддержка нескольких портов (по умолчанию `4111`, т.к. на не-root Android порты `< 1024` заблокированы системой).
   - Автоопределение локального IPv4 адреса (Wi-Fi / LAN / Hotspot) и копирование ссылки `dchub://IP:PORT` в одно касание.
   - Полное рукопожатие NMDC: `$Lock`, `$Supports`, `$Key`, `$ValidateNick`, `$GetPass`/`$MyPass`, `$Version`, `$GetNickList`, `$MyINFO`, `$HubName`, `$HubTopic`, `$OpList`, `$UserIP`, `$Search`/`$SR`, `$ConnectToMe`/`$RevConnectToMe`, `$To:`, `$Kick`, `$OpForceMove`, `$Quit`.
+  - Проверка `$Key` перед входом, UTF-8-safe разбор команд между TCP-пакетами и ограничение размера входящего кадра.
   - Встроенный бот хаба (настраиваемый ник, описание, e-mail) и OpChat для операторов.
 - **Поддержка Lua-скриптов (совместимый PtokaX Lua API)**
   - Добавление скриптов через **Импорт `.lua`** (Storage Access Framework — без лишних разрешений на память).
@@ -80,25 +81,32 @@
 ### Локальная сборка
 
 ```bash
-git clone https://github.com/USERNAME/ptokax-android.git
-cd ptokax-android
+git clone https://github.com/dcbeelinekz2/DC-server-Ptokax.git
+cd DC-server-Ptokax
 
 # Запуск модульных тестов (NMDC протокол + Lua движок)
 ./gradlew :app:testDebugUnitTest
 
 # Сборка Debug APK
 ./gradlew :app:assembleDebug
+
+# Сборка подписанного Release APK (предварительно задайте переменные подписи)
+./gradlew :app:assembleRelease
 ```
 
-Готовый файл появится в:
-`app/build/outputs/apk/debug/app-debug.apk`
+- Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
+- Подписанный Release APK: `app/build/outputs/apk/release/app-release.apk`
+
+Для Release задайте `KEYSTORE_PATH`, `STORE_PASSWORD` и `KEY_PASSWORD` в окружении сборки; alias ключа — `upload`. Храните keystore и пароли вне репозитория и сделайте защищённую резервную копию: без этого ключа нельзя подписать обновление, которое установится поверх уже опубликованного приложения. Не передавайте приватный keystore в CI или в репозиторий. Workflow GitHub Actions собирает Debug APK и запускает тесты; для подписанной Release-сборки используйте доверенную локальную машину с Android SDK.
+
+Для автоматической подписанной сборки в GitHub Actions добавьте в **Settings → Secrets and variables → Actions** секреты `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` и `ANDROID_KEY_PASSWORD`. Значение первого секрета — base64 содержимого `.jks`; остальные — пароль хранилища и пароль ключа `upload`. Сам keystore никогда не коммитится в репозиторий.
 
 ### Сборка через GitHub Actions
 В репозитории уже настроен workflow `.github/workflows/android-build.yml`:
 1. Запушьте код в ветку `main` (или `master`).
 2. Перейдите во вкладку **Actions** в GitHub.
 3. Дождитесь выполнения **Android Build & Test**.
-4. Скачайте готовый APK из раздела **Artifacts → PtokaX-debug-apk**.
+4. Скачайте готовый APK из раздела **Artifacts → PtokaX-DCBEELINEKZ-debug-apk**.
 
 ---
 
@@ -131,6 +139,7 @@ end
 
 **PtokaX for Android** is a self-hosted NMDC (DC++) hub server built with Kotlin, Jetpack Compose, Material 3, Room, and LuaJ. It runs directly on your Android device via a Foreground Service and supports:
 - Multi-client NMDC TCP server with full handshake, chat, PMs, active/passive search, and transfer negotiation.
+- Enforced NMDC `$Key` validation and UTF-8-safe command framing across TCP reads.
 - Real **Lua 5.2 scripting** compatible with classic PtokaX APIs (`Core`, `SetMan`, `RegMan`, `BanMan`, `ProfMan`, `TmrMan`, `ScriptMan`), complete with SAF `.lua` import/export and an in-app code editor.
 - User/Operator registration (salted SHA-256), permanent & temporary bans, customizable permission profiles, live console & admin commands, and full server settings.
 - Out-of-the-box GitHub Actions workflow (`.github/workflows/android-build.yml`) to test and build the APK cleanly.

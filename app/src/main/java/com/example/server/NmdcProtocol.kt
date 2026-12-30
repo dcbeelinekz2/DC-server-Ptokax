@@ -20,6 +20,8 @@ object NmdcProtocol {
     const val DEFAULT_LOCK = "EXTENDEDPROTOCOLABCABCABCABCABCABC"
     const val DEFAULT_PK = "PtokaX_DCBEELINEKZ"
     private val INVALID_NICK_CHARS = setOf('$', '|', ' ', '<', '>', '\r', '\n', '\t')
+    private val SLOTS_REGEX = Regex("S:(\\d+)")
+    private val HUBS_REGEX = Regex("H:(\\d+)(?:/(\\d+))?(?:/(\\d+))?")
 
     /**
      * Computes standard NMDC $Key from $Lock string.
@@ -27,20 +29,18 @@ object NmdcProtocol {
     fun lockToKey(lock: String): String {
         if (lock.isEmpty()) return ""
         val bytes = lock.toByteArray(Charsets.ISO_8859_1)
-        val key = IntArray(bytes.size)
-        for (i in 1 until bytes.size) {
-            key[i] = (bytes[i].toInt() and 0xFF) xor (bytes[i - 1].toInt() and 0xFF)
-        }
-        key[0] = (bytes[0].toInt() and 0xFF) xor
-            (bytes[bytes.size - 1].toInt() and 0xFF) xor
-            (bytes[bytes.size - 2].toInt() and 0xFF) xor 5
-
-        for (i in key.indices) {
-            key[i] = ((key[i] shl 4) and 0xF0) or ((key[i] ushr 4) and 0x0F)
-        }
-
-        val sb = StringBuilder()
-        for (v in key) {
+        val lastIndex = bytes.lastIndex
+        val beforeLastIndex = (lastIndex - 1).coerceAtLeast(0)
+        val sb = StringBuilder(bytes.size)
+        for (i in bytes.indices) {
+            val value = if (i == 0) {
+                (bytes[0].toInt() and 0xFF) xor
+                    (bytes[lastIndex].toInt() and 0xFF) xor
+                    (bytes[beforeLastIndex].toInt() and 0xFF) xor 5
+            } else {
+                (bytes[i].toInt() and 0xFF) xor (bytes[i - 1].toInt() and 0xFF)
+            }
+            val v = ((value shl 4) and 0xF0) or ((value ushr 4) and 0x0F)
             when (v) {
                 0 -> sb.append("/%DCN000%/")
                 5 -> sb.append("/%DCN005%/")
@@ -68,40 +68,50 @@ object NmdcProtocol {
      * Parses `$MyINFO $ALL <nick> <desc><tag>$ $<conn><flag>$<email>$<share>$`.
      */
     fun parseMyInfo(raw: String): ParsedMyInfo? {
-        if (!raw.startsWith("\$MyINFO \$ALL ")) return null
-        val afterPrefix = raw.removePrefix("\$MyINFO \$ALL ")
-        val firstSpace = afterPrefix.indexOf(' ')
-        if (firstSpace <= 0) return null
-        val nick = afterPrefix.substring(0, firstSpace)
-        val rest = afterPrefix.substring(firstSpace + 1)
-        val parts = rest.split('$')
-        if (parts.size < 5) return null
+        val prefix = "\$MyINFO \$ALL "
+        if (!raw.startsWith(prefix)) return null
+        val nickStart = prefix.length
+        val nickEnd = raw.indexOf(' ', nickStart)
+        if (nickEnd <= nickStart) return null
 
-        val descAndTag = parts[0]
+        val descStart = nickEnd + 1
+        val descEnd = raw.indexOf('$', descStart)
+        if (descEnd < 0) return null
+        val separatorEnd = raw.indexOf('$', descEnd + 1)
+        if (separatorEnd < 0) return null
+        val connectionEnd = raw.indexOf('$', separatorEnd + 1)
+        if (connectionEnd < 0) return null
+        val emailEnd = raw.indexOf('$', connectionEnd + 1)
+        if (emailEnd < 0) return null
+        val shareStart = emailEnd + 1
+        val shareEnd = raw.indexOf('$', shareStart).let { if (it < 0) raw.length else it }
+
+        val descAndTag = raw.substring(descStart, descEnd)
         val tagStart = descAndTag.lastIndexOf('<')
         val tagEnd = descAndTag.lastIndexOf('>')
-        val tag = if (tagStart >= 0 && tagEnd > tagStart) {
+        val hasTag = tagStart >= 0 && tagEnd > tagStart
+        val tag = if (hasTag) {
             descAndTag.substring(tagStart, tagEnd + 1)
         } else {
             ""
         }
-        val desc = if (tagStart >= 0 && tagEnd > tagStart) {
+        val desc = if (hasTag) {
             descAndTag.substring(0, tagStart)
         } else {
             descAndTag
         }
 
-        val connection = parts[2].trimEnd { it.code <= 16 }
-        val email = parts[3]
-        val shareBytes = parts[4].trim().toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+        val connection = raw.substring(separatorEnd + 1, connectionEnd).trimEnd { it.code <= 16 }
+        val email = raw.substring(connectionEnd + 1, emailEnd)
+        val shareBytes = raw.substring(shareStart, shareEnd).trim().toLongOrNull()?.coerceAtLeast(0L) ?: 0L
 
         val isActive = when {
             tag.contains(",M:A", ignoreCase = true) -> true
             tag.contains(",M:P", ignoreCase = true) -> false
             else -> true
         }
-        val slots = Regex("S:(\\d+)").find(tag)?.groupValues?.get(1)?.toIntOrNull() ?: 0
-        val hubsMatch = Regex("H:(\\d+)(?:/(\\d+))?(?:/(\\d+))?").find(tag)
+        val slots = SLOTS_REGEX.find(tag)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        val hubsMatch = HUBS_REGEX.find(tag)
         val hubsCount = if (hubsMatch != null) {
             (hubsMatch.groupValues[1].toIntOrNull() ?: 0) +
                 (hubsMatch.groupValues[2].toIntOrNull() ?: 0) +
@@ -109,7 +119,7 @@ object NmdcProtocol {
         } else 0
 
         return ParsedMyInfo(
-            nick = nick,
+            nick = raw.substring(nickStart, nickEnd),
             description = desc,
             tag = tag,
             connection = connection,

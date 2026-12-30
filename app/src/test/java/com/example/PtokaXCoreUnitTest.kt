@@ -3,10 +3,13 @@ package com.example
 import com.example.data.PasswordHasher
 import com.example.data.StarterScripts
 import com.example.server.LuaScriptEngine
+import com.example.server.NmdcFrameDecoder
 import com.example.server.NmdcProtocol
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -20,6 +23,7 @@ class PtokaXCoreUnitTest {
         assertTrue(key.isNotEmpty())
         assertTrue(NmdcProtocol.isValidKey(lock, key))
         assertFalse(NmdcProtocol.isValidKey(lock, "WRONGKEY"))
+        assertTrue(NmdcProtocol.lockToKey("A").isNotEmpty())
     }
 
     @Test
@@ -42,6 +46,36 @@ class PtokaXCoreUnitTest {
         assertEquals(5, parsed.slots)
         assertEquals(3, parsed.hubsCount)
         assertTrue(parsed.isActive)
+    }
+
+    @Test
+    fun parseMyInfo_rejectsIncompleteFrames() {
+        assertNull(NmdcProtocol.parseMyInfo("\$MyINFO \$ALL Alice incomplete"))
+    }
+
+    @Test
+    fun nmdcFrameDecoder_preservesUtf8AcrossReadsAndSeparatesFrames() = runBlocking {
+        val decoder = NmdcFrameDecoder()
+        val input = "<Alice> Привет|<Bob> мир|".toByteArray(Charsets.UTF_8)
+        val splitAt = "<Alice> ".toByteArray(Charsets.UTF_8).size + 1
+        val frames = mutableListOf<String>()
+
+        assertTrue(decoder.consume(input, splitAt) {
+            frames.add(it)
+            true
+        })
+        assertTrue(decoder.consume(input.copyOfRange(splitAt, input.size), input.size - splitAt) {
+            frames.add(it)
+            true
+        })
+        assertEquals(listOf("<Alice> Привет", "<Bob> мир"), frames)
+    }
+
+    @Test
+    fun nmdcFrameDecoder_rejectsOversizedFrames() = runBlocking {
+        val decoder = NmdcFrameDecoder(maxFrameBytes = 3)
+        val oversized = "abcd".toByteArray(Charsets.UTF_8)
+        assertFalse(decoder.consume(oversized, oversized.size) { true })
     }
 
     @Test

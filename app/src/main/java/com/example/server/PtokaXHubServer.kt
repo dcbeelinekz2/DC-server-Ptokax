@@ -24,6 +24,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketTimeoutException
 import java.nio.charset.Charset
+import java.util.ArrayDeque
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicLong
@@ -47,7 +48,7 @@ private class ClientConnection(
     @Volatile var supports: Set<String> = emptySet()
     @Volatile var lastChatMessage: String = ""
     @Volatile var closed: Boolean = false
-    val chatTimestamps = CopyOnWriteArrayList<Long>()
+    val chatTimestamps = ArrayDeque<Long>()
     val writeLock = Any()
 
     fun sendRaw(command: String): Long {
@@ -286,13 +287,13 @@ class PtokaXHubServer(
             try {
                 val socket = serverSocket.accept()
                 val ip = socket.inetAddress?.hostAddress ?: "unknown"
-                val curIpCount = ipConnCounts.getOrDefault(ip, 0)
-                if (curIpCount >= currentConfig.maxConnsPerIp && ip != "127.0.0.1") {
+                val curIpCount = ipConnCounts.compute(ip) { _, count -> (count ?: 0) + 1 } ?: 1
+                if (curIpCount > currentConfig.maxConnsPerIp && ip != "127.0.0.1") {
+                    decrementIpConnCount(ip)
                     log(LogLevel.WARN, "NET", "Превышен лимит подключений с IP $ip ($curIpCount)")
                     runCatching { socket.close() }
                     continue
                 }
-                ipConnCounts[ip] = curIpCount + 1
                 socket.soTimeout = (currentConfig.socketTimeoutSec.coerceIn(15, 600)) * 1000
                 socket.tcpNoDelay = true
 
@@ -323,7 +324,7 @@ class PtokaXHubServer(
             sendAndCount(conn, "\$HubName ${currentConfig.hubName}")
 
             val input = BufferedInputStream(conn.socket.getInputStream())
-            val buffer = StringBuilder()
+            val decoder = NmdcFrameDecoder()
             val rawChunk = ByteArray(4096)
 
             while (!conn.closed && !conn.socket.isClosed && serverScope.isActive) {
@@ -334,24 +335,15 @@ class PtokaXHubServer(
                 }
                 if (read == -1) break
                 bytesInCounter.addAndGet(read.toLong())
-                val str = String(rawChunk, 0, read, NMDC_CHARSET)
-                buffer.append(str)
-
-                // Guard against oversized un-terminated NMDC frames
-                if (buffer.length > 65_536) {
-                    log(LogLevel.WARN, "NET", "Переполнение буфера от ${conn.ip}")
-                    break
+                val continueReading = decoder.consume(rawChunk, read) { frame ->
+                    processCommand(conn, frame, lock)
+                    !conn.closed
                 }
-
-                var pipeIdx = buffer.indexOf('|')
-                while (pipeIdx >= 0) {
-                    val frame = buffer.substring(0, pipeIdx).trim('\r', '\n')
-                    buffer.delete(0, pipeIdx + 1)
-                    if (frame.isNotEmpty()) {
-                        processCommand(conn, frame, lock)
+                if (!continueReading) {
+                    if (!conn.closed) {
+                        log(LogLevel.WARN, "NET", "Переполнение буфера от ${conn.ip}")
                     }
-                    if (conn.closed) break
-                    pipeIdx = buffer.indexOf('|')
+                    break
                 }
             }
         } catch (_: Exception) {
@@ -372,6 +364,8 @@ class PtokaXHubServer(
                 val providedKey = line.removePrefix("\$Key ").trim()
                 if (currentConfig.checkKey && !NmdcProtocol.isValidKey(expectedLock, providedKey)) {
                     log(LogLevel.WARN, "NET", "Неверный \$Key от ${conn.ip}")
+                    conn.close()
+                    return
                 }
                 conn.keyChecked = true
             }
@@ -494,6 +488,12 @@ class PtokaXHubServer(
 
     private suspend fun handleValidateNick(conn: ClientConnection, nick: String) {
         val cfg = currentConfig
+        if (cfg.checkKey && !conn.keyChecked) {
+            sendAndCount(conn, "\$ValidateDenide")
+            log(LogLevel.WARN, "NET", "Отсутствует \$Key от ${conn.ip}")
+            conn.close()
+            return
+        }
         if (!NmdcProtocol.isValidNick(nick, cfg.minNickLength, cfg.maxNickLength)) {
             sendAndCount(conn, "\$ValidateDenide")
             sendAndCount(conn, "<${cfg.botNick}> Недопустимый ник (длина ${cfg.minNickLength}–${cfg.maxNickLength}, без пробелов и \$|<>).")
@@ -700,7 +700,9 @@ class PtokaXHubServer(
         if (cfg.antiFloodEnabled && prof?.bypassAntiFlood != true) {
             val now = System.currentTimeMillis()
             val windowMs = cfg.chatWindowSec * 1000L
-            conn.chatTimestamps.removeAll { now - it > windowMs }
+            while (conn.chatTimestamps.peekFirst()?.let { now - it > windowMs } == true) {
+                conn.chatTimestamps.removeFirst()
+            }
             if (conn.chatTimestamps.size >= cfg.maxChatMsgsPerWindow) {
                 sendAndCount(conn, "<${cfg.botNick}> Антифлуд: подождите пару секунд перед отправкой.")
                 return
@@ -709,7 +711,7 @@ class PtokaXHubServer(
                 sendAndCount(conn, "<${cfg.botNick}> Повторяющееся сообщение заблокировано.")
                 return
             }
-            conn.chatTimestamps.add(now)
+            conn.chatTimestamps.addLast(now)
             conn.lastChatMessage = message
         }
 
@@ -936,7 +938,7 @@ class PtokaXHubServer(
         pendingConns.remove(conn)
         conn.close()
         val ip = conn.ip
-        ipConnCounts.compute(ip) { _, v -> if (v == null || v <= 1) null else v - 1 }
+        decrementIpConnCount(ip)
 
         if (conn.nick.isNotEmpty()) {
             val key = conn.nick.lowercase()
@@ -951,6 +953,10 @@ class PtokaXHubServer(
                 }
             }
         }
+    }
+
+    private fun decrementIpConnCount(ip: String) {
+        ipConnCounts.compute(ip) { _, count -> if (count == null || count <= 1) null else count - 1 }
     }
 
     private fun sendAndCount(conn: ClientConnection, cmd: String) {
